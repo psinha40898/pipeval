@@ -1,22 +1,7 @@
 Fixture source URLs (provenance)
 ================================
 
-The fixture mp4s themselves are NOT stored in Git — they live locally and
-are tracked by sha256 in evals/generateCrop/fixtures/media-manifest.json.
-This file documents where each clip came from: the YouTube source video and
-the timestamp range that was cut.
 
-Mapping note: the download list numbered clips "example-N"; the fixture
-numbering is offset by two (example-N -> fixture_(N-2)). This offset was
-verified mechanically: for 23 of the 24 fixtures below, the listed range
-length matches the actual mp4 duration to the frame.
-
-Fixtures 01-07: source URLs not yet identified (pending).
-
-fixture_08  https://www.youtube.com/watch?v=yQLiNvNQZio   3:00-3:06   (6s)
-fixture_09  https://www.youtube.com/watch?v=kPN564Kol14   43:50-43:56 (6s)
-fixture_10  https://www.youtube.com/watch?v=T_JGHAZDb8A   3:01-3:07   (6s)
-fixture_11  https://www.youtube.com/watch?v=rKA2YVCLmTE   6:32-6:35   (3s)
 fixture_12  https://www.youtube.com/watch?v=4lBpyTvz1vs   4:20-4:25   (5s)
 fixture_13  https://www.youtube.com/watch?v=-sU8-DTGmLY   6:33-6:40   (7s)
 fixture_14  https://www.youtube.com/watch?v=9U6PA702vfs*  5:16-5:30   (listed 14s, actual 20s — VERIFY)
@@ -38,7 +23,3 @@ fixture_29  https://www.youtube.com/watch?v=y1QId4-F2I0   13:30-13:40 (10s)
 fixture_30  https://www.youtube.com/watch?v=2Xb11GPx0Pw   16:00-16:05 (5s)
 fixture_31  https://www.youtube.com/watch?v=5E-bb2L9CKs   0:00-0:10   (10s)
 
-* fixture_14 flag: the listed source range 5:16-5:30 is 14 seconds, but the
-  stored mp4 is 20.011s. Either the range was transcribed wrong (5:16-5:36
-  would be 20s) or fixture_14 pairs with a different example. All other
-  durations match exactly, so the offset mapping itself is trusted.
