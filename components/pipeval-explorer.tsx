@@ -1,0 +1,875 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { preload } from "react-dom";
+import { ChevronDown, Pause, Play } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  costResults,
+  fixtureIds,
+  fixtures,
+  modelResults,
+  resultsForFixture,
+  type CropBox,
+  type FixtureModelResult,
+  type FixtureResult,
+} from "@/lib/eval-data";
+import { manualCropsByFixture } from "@/lib/manual-crops";
+import { cn } from "@/lib/utils";
+
+const prefetchedVideos = new Set<string>();
+
+function prefetchVideo(src: string) {
+  if (prefetchedVideos.has(src)) return;
+  prefetchedVideos.add(src);
+  preload(src, {
+    as: "video",
+    type: "video/mp4",
+    fetchPriority: "low",
+  });
+}
+
+function cropStyle(crop: CropBox, fixture: FixtureResult) {
+  return {
+    left: `${(crop.x / fixture.sourceWidth) * 100}%`,
+    top: `${(crop.y / fixture.sourceHeight) * 100}%`,
+    width: `${(crop.w / fixture.sourceWidth) * 100}%`,
+    height: `${(crop.h / fixture.sourceHeight) * 100}%`,
+  };
+}
+
+function PromptPreview({
+  title,
+  prompt,
+}: {
+  title: string;
+  prompt: string;
+}) {
+  return (
+    <>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        {title}
+      </p>
+      <div className="mt-2 whitespace-pre-wrap break-words font-sans text-[11px] leading-[1.65] text-foreground/90">
+        {prompt}
+      </div>
+    </>
+  );
+}
+
+function CropPromptHoverCard({
+  title,
+  prompt,
+  align = "start",
+  children,
+}: {
+  title: string;
+  prompt: string;
+  align?: "start" | "center" | "end";
+  children: React.ReactElement;
+}) {
+  return (
+    <HoverCard openDelay={100} closeDelay={150}>
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      <HoverCardContent
+        side="top"
+        align={align}
+        className="max-h-[min(70vh,480px)] w-[min(90vw,480px)] overflow-y-auto p-4"
+      >
+        <PromptPreview title={title} prompt={prompt} />
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
+function CropBox({
+  label,
+  crop,
+  fixture,
+  prompt,
+  title,
+  align = "start",
+  labelPlacement = "top-left",
+}: {
+  label: string;
+  crop: CropBox;
+  fixture: FixtureResult;
+  prompt?: string;
+  title?: string;
+  align?: "start" | "center" | "end";
+  labelPlacement?: "top-left" | "bottom-right";
+}) {
+  const box = (
+    <div
+      className="absolute cursor-help border-2 border-crop bg-crop/10 transition-[top,left,width,height,background-color] duration-300 hover:bg-crop/20"
+      style={cropStyle(crop, fixture)}
+    >
+      <span
+        className={cn(
+          "absolute flex flex-col",
+          labelPlacement === "bottom-right"
+            ? "bottom-0 right-0 items-end"
+            : "left-0 top-0 items-start",
+        )}
+      >
+        <span className="bg-crop px-1.5 py-0.5 text-[10px] font-semibold text-crop-foreground">
+          {label}
+        </span>
+        <span className="w-max bg-background/90 px-1.5 py-0.5 font-mono-label text-[9px] leading-none tabular-nums text-foreground/85 backdrop-blur-sm">
+          {crop.x},{crop.y} · {crop.w}×{crop.h}
+        </span>
+      </span>
+    </div>
+  );
+
+  if (!prompt || !title) return box;
+  return (
+    <CropPromptHoverCard title={title} prompt={prompt} align={align}>
+      {box}
+    </CropPromptHoverCard>
+  );
+}
+
+function FixtureSelect({
+  value,
+  onChange,
+  label = "Select fixture",
+}: {
+  value: string;
+  onChange: (fixtureId: string) => void;
+  label?: string;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-[180px]" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {fixtureIds.map((fixtureId) => (
+          <SelectItem key={fixtureId} value={fixtureId}>
+            {fixtureId}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+type RankingEntry = {
+  id: string;
+  name: string;
+  provider: string;
+};
+
+function MathFraction({
+  numerator,
+  denominator,
+}: {
+  numerator: string;
+  denominator: string;
+}) {
+  return (
+    <span className="grid justify-center gap-1.5 font-sans text-sm font-semibold leading-tight tracking-tight text-foreground/85 sm:text-[15px]">
+      <span className="whitespace-nowrap text-center">{numerator}</span>
+      <span className="h-px w-full bg-foreground/30" />
+      <span className="whitespace-nowrap text-center">{denominator}</span>
+    </span>
+  );
+}
+
+function RankingBlock<Entry extends RankingEntry>({
+  formula,
+  results,
+  metric,
+}: {
+  formula: { numerator: string; denominator: string };
+  results: Entry[];
+  metric: (model: Entry) => string;
+}) {
+  return (
+    <details open className="group bg-card">
+      <summary className="relative flex min-h-[88px] cursor-pointer list-none items-center justify-center p-5 transition-colors hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <MathFraction
+          numerator={formula.numerator}
+          denominator={formula.denominator}
+        />
+        <ChevronDown className="absolute right-5 size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+      {results.map((model, index) => (
+        <div
+          key={model.id}
+          className="grid w-full grid-cols-[36px_1fr_auto] items-center gap-3 px-5 py-4 text-left odd:bg-muted/20"
+        >
+          <span
+            className={cn(
+              "font-mono-label text-sm",
+              index === 0 ? "font-bold text-signal" : "text-muted-foreground",
+            )}
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">
+              {model.name}
+            </span>
+            <span className="mt-1 block truncate text-xs text-muted-foreground">
+              {model.provider}
+            </span>
+          </span>
+          <strong className="text-sm font-semibold">{metric(model)}</strong>
+        </div>
+      ))}
+    </details>
+  );
+}
+
+function ResultsExplorer() {
+  const qualityRanking = [...modelResults].sort((a, b) => b.score - a.score);
+  const valueRanking = [...costResults].sort(
+    (a, b) => b.scorePerCost - a.scorePerCost,
+  );
+
+  return (
+    <section className="mt-16 sm:mt-20">
+      <div className="container max-w-[1600px]">
+        <Tabs defaultValue="scores">
+          <TabsList aria-label="Result views">
+            <TabsTrigger value="scores">Scores</TabsTrigger>
+            <TabsTrigger value="cost">Cost</TabsTrigger>
+            <TabsTrigger value="details">More details</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="scores">
+            <RankingBlock
+              formula={{
+                numerator: "Σ blind score",
+                denominator: "19",
+              }}
+              results={qualityRanking}
+              metric={(model) => `${model.score.toFixed(2)} / 5`}
+            />
+          </TabsContent>
+
+          <TabsContent value="cost">
+            <RankingBlock
+              formula={{
+                numerator: "Σ blind score",
+                denominator: "Σ fixture cost",
+              }}
+              results={valueRanking}
+              metric={(entry) =>
+                Math.round(entry.scorePerCost).toLocaleString()
+              }
+            />
+          </TabsContent>
+
+          <TabsContent value="details">
+            <div className="overflow-x-auto bg-card">
+              <details open className="group min-w-[860px]">
+                <summary className="grid min-h-[88px] cursor-pointer list-none grid-cols-[1fr_100px_130px_110px_110px] items-center bg-muted/40 px-5 py-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  {["Entry", "Score", "Cost / fixture", "Score / $"].map(
+                    (label) => (
+                      <span key={label}>{label}</span>
+                    ),
+                  )}
+                  <span className="flex items-center justify-between gap-2">
+                    Total cost
+                    <ChevronDown className="size-4 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                  </span>
+                </summary>
+                {valueRanking.map((pricing, index) => (
+                  <div
+                    key={pricing.id}
+                    className="grid w-full grid-cols-[1fr_100px_130px_110px_110px] items-center px-5 py-4 text-left odd:bg-muted/20"
+                  >
+                    <span className="flex min-w-0 items-center gap-3 pr-4">
+                      <span className="w-5 shrink-0 font-mono-label text-xs text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {pricing.name}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {pricing.railLabel}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="text-sm">{pricing.score.toFixed(2)}</span>
+                    <span className="font-mono-label text-xs">
+                      ${pricing.cost.toFixed(6)}
+                    </span>
+                    <span className="text-sm">
+                      {Math.round(pricing.scorePerCost).toLocaleString()}
+                    </span>
+                    <span className="font-mono-label text-xs">
+                      ${pricing.totalCost.toFixed(4)}
+                    </span>
+                  </div>
+                ))}
+              </details>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </section>
+  );
+}
+
+function Intro() {
+  return (
+    <section className="pt-10 sm:pt-14">
+      <div className="container max-w-[1600px]">
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+              PiPEval
+            </h1>
+            <p className="mt-5 max-w-md text-lg leading-7 text-foreground/85 sm:text-xl sm:leading-8">
+              Exploratory evaluation of “small” LLMs cropping video with
+              picture-in-picture content.
+            </p>
+          </div>
+          <div className="max-w-2xl space-y-4 text-sm leading-6 text-foreground/75">
+            <p>
+              Models are becoming more capable for knowledge work. But task
+              completion is not the only important metric; if many models can
+              complete the same task, it is important to know which is most
+              cost effective.
+            </p>
+            <p>
+              Image cropping is a multimodal task that is worth evaluating in
+              this regard because it is a fundamental primitive for video
+              editing.
+            </p>
+            <div>
+              <p>Use cases to apply findings include:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-muted-foreground">
+                <li>
+                  “Cursor for video editors,” e.g. narrativeai, wideframe,
+                  cardboard.ai
+                </li>
+                <li>
+                  Standard video content repurposing: opusclip, overlap,
+                  saralclip
+                </li>
+              </ul>
+            </div>
+            <p>
+              For example, Gemini 4 Hydrogen is marketed as Google&apos;s
+              premier workhorse model for cost-effective, high-volume tasks,
+              but it may cost a developer at least five times as much as using
+              GPT-6 Luna or GLM 5.3 Flash through OpenRouter.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  return (
+    <section className="mt-16 pb-14 sm:mt-20 sm:pb-20">
+      <div className="container max-w-[1600px]">
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            FAQ
+          </h2>
+          <div className="max-w-3xl space-y-8">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                Why only 19 fixtures?
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-foreground/75">
+                This is a published subset from an internal eval set used for
+                SaralClip. Both the 19 fixture subset and the original 90
+                fixture set point to the same core takeaways regarding model
+                cost effectiveness.
+              </p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                Why are frontier models not included?
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-foreground/75">
+                The purpose is not to measure the frontier of raw intelligence
+                but to measure the frontier of cost effectiveness for a simple
+                task that any frontier model can certainly complete.
+              </p>
+              <p className="mt-2 text-sm leading-6 text-foreground/75">
+                In the full 90 fixture set, frontier models are evaluated, and
+                none of them are more cost effective than their smaller
+                counterparts for this task.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const rubric = [
+  {
+    score: 5,
+    text: "As good or better than the human crop; subjectively publishable.",
+  },
+  {
+    score: 4,
+    text: "Close to the human crop but with minor subjective mistakes; subjectively publishable.",
+  },
+  {
+    score: 3,
+    text: "Substantial overlap error, but still publishable.  Overlap is when the webcam crop includes areas of the content, or when the content crop includes area of the webcam.",
+  },
+  {
+    score: 2,
+    text: "Substantial cropping errors, including overlap errors. Not publishable.",
+  },
+  {
+    score: 1,
+    text: "Completely botched, substantial cropping and overlap errors, but also fundamentally missing the target (e.g, only half of the host's face in the webcam crop).",
+  },
+] as const;
+
+const rubricScale = [1, 2, 3, 4, 5] as const;
+
+function Rubric() {
+  const [lockedScore, setLockedScore] = useState(5);
+  const [hoveredScore, setHoveredScore] = useState<number | null>(null);
+  const activeScore = hoveredScore ?? lockedScore;
+  const criteria =
+    rubric.find((item) => item.score === activeScore)?.text ?? "";
+
+  return (
+    <section id="rubric">
+      <div className="container max-w-[1600px] pt-8 sm:pt-12">
+        <div className="w-full bg-card p-5 sm:p-6 lg:w-[calc(50%-0.625rem)]">
+          <div
+            className="grid grid-cols-5 gap-1"
+            onMouseLeave={() => setHoveredScore(null)}
+          >
+            {rubricScale.map((score) => {
+              const isFilled = score <= activeScore;
+              const isLocked = score === lockedScore;
+              return (
+                <button
+                  key={score}
+                  type="button"
+                  onClick={() => setLockedScore(score)}
+                  onMouseEnter={() => setHoveredScore(score)}
+                  onFocus={() => setHoveredScore(score)}
+                  onBlur={() => setHoveredScore(null)}
+                  aria-label={`Score ${score}`}
+                  aria-pressed={isLocked}
+                  className={cn(
+                    "group relative flex h-16 cursor-pointer items-center justify-center transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-20",
+                    isFilled
+                      ? "bg-signal text-signal-foreground hover:bg-signal/90"
+                      : "bg-muted/30 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  <span className="font-mono-label text-lg font-semibold tabular-nums sm:text-xl">
+                    {score}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="mt-4 min-h-32 bg-muted/40 p-5"
+            aria-live="polite"
+          >
+            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground/85 sm:text-[15px]">
+              {criteria}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CompositionHero({
+  fixture,
+  results,
+  selectedOutputId,
+  onSelectOutput,
+  onSelectFixture,
+}: {
+  fixture: FixtureResult;
+  results: FixtureModelResult[];
+  selectedOutputId: string;
+  onSelectOutput: (outputId: string) => void;
+  onSelectFixture: (fixtureId: string) => void;
+}) {
+  const [playing, setPlaying] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(6);
+  const sourceVideo = useRef<HTMLVideoElement | null>(null);
+  const modelVideo = useRef<HTMLVideoElement | null>(null);
+  const comparisonVideos = useRef<Array<HTMLVideoElement | null>>([]);
+  const manualCrops = manualCropsByFixture[fixture.id];
+  const selectedModel =
+    selectedOutputId === "manual"
+      ? undefined
+      : results.find((result) => result.id === selectedOutputId) ?? results[0];
+  const selectedVideo = selectedModel?.video ?? fixture.manualVideo;
+  const selectedCrops =
+    selectedModel?.crops ??
+    manualCrops ?? { webcam: { x: 0, y: 0, w: 1, h: 1 }, content: { x: 0, y: 0, w: 1, h: 1 } };
+  const selectedName = selectedModel?.name ?? "Human manual";
+  const selectedScore = selectedModel?.score ?? null;
+  const selectedPrompts = selectedModel?.prompts ?? null;
+  const selectedOutput =
+    selectedModel ?? (manualCrops ? { id: "manual" } : undefined);
+  if (!selectedOutput) return null;
+
+  const comparisonOutputs = [
+    {
+      id: "manual",
+      name: "Human manual",
+      shortName: "Human manual",
+      video: fixture.manualVideo,
+      meta: "reference",
+      metaTitle: "Human reference output used in blind grading",
+    },
+    ...results.map((result) => ({
+      id: result.id,
+      name: result.name,
+      shortName: result.shortName,
+      video: result.video,
+      meta: `${result.score}/5 · $${result.cost.toFixed(4)}`,
+      metaTitle: `Blind grade ${result.score}/5. Estimated list-price cost: $${result.cost.toFixed(6)}${result.actualCost !== undefined ? `; provider-reported: $${result.actualCost.toFixed(6)}` : ""}`,
+    })),
+  ];
+
+  const setHeroPlayback = (shouldPlay: boolean) => {
+    setPlaying(shouldPlay);
+    [
+      sourceVideo.current,
+      modelVideo.current,
+      ...comparisonVideos.current,
+    ].forEach((video) => {
+      if (!video) return;
+      if (shouldPlay) void video.play().catch(() => undefined);
+      else video.pause();
+    });
+  };
+  const scrubHero = (time: number) => {
+    setProgress(time);
+    if (sourceVideo.current) sourceVideo.current.currentTime = time;
+    if (modelVideo.current) modelVideo.current.currentTime = time;
+    comparisonVideos.current.forEach((video) => {
+      if (video) video.currentTime = time;
+    });
+  };
+  const syncVideo = (video: HTMLVideoElement | null, time: number) => {
+    if (video && Math.abs(video.currentTime - time) > 0.12)
+      video.currentTime = time;
+  };
+
+  return (
+    <section
+      id="method"
+      className="flex scroll-mt-6 items-center py-8 sm:py-12"
+    >
+      <div className="container max-w-[1600px]">
+        <article className="overflow-hidden bg-card p-6 sm:p-8 lg:p-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <FixtureSelect
+              value={fixture.id}
+              onChange={(value) => {
+                onSelectFixture(value);
+                setProgress(0);
+              }}
+              label="Fixture"
+            />
+            <Select value={selectedOutput.id} onValueChange={onSelectOutput}>
+              <SelectTrigger
+                className="w-[220px]"
+                aria-label="Choose model output"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {comparisonOutputs.map((output) => (
+                  <SelectItem key={output.id} value={output.id}>
+                    {output.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div
+            className="mt-5 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:grid xl:grid-cols-8 xl:overflow-visible xl:pb-0"
+            aria-label={`All model outputs for ${fixture.id}`}
+          >
+            {comparisonOutputs.map((output, index) => {
+              const isSelected = output.id === selectedOutput.id;
+              const card = (
+                <>
+                  <div
+                    className={cn(
+                      "flex items-center gap-2 px-2.5 py-2 transition-colors",
+                      isSelected
+                        ? "bg-crop/10 group-hover:bg-crop/15"
+                        : "bg-card group-hover:bg-muted/50",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "font-mono-label text-[10px]",
+                        isSelected ? "text-crop" : "text-muted-foreground",
+                      )}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold">
+                        {output.shortName}
+                      </span>
+                      <span
+                        className="mt-0.5 block truncate font-mono-label text-[10px] text-muted-foreground"
+                        title={output.metaTitle}
+                      >
+                        {output.meta}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="relative aspect-[608/1080] overflow-hidden bg-muted transition duration-200 group-hover:brightness-110">
+                    <video
+                      ref={(node) => {
+                        comparisonVideos.current[index] = node;
+                      }}
+                      className="h-full w-full object-cover"
+                      src={output.video}
+                      muted
+                      autoPlay
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onLoadedMetadata={(event) => {
+                        const source = sourceVideo.current;
+                        event.currentTarget.currentTime = Math.min(
+                          source && source.readyState >= 1
+                            ? source.currentTime
+                            : progress,
+                          event.currentTarget.duration || progress,
+                        );
+                        if (playing)
+                          void event.currentTarget
+                            .play()
+                            .catch(() => undefined);
+                        else event.currentTarget.pause();
+                      }}
+                    />
+                  </div>
+                </>
+              );
+
+              return (
+                <button
+                  key={`${fixture.id}-${output.id}`}
+                  type="button"
+                  onClick={() => onSelectOutput(output.id)}
+                  onPointerEnter={() => prefetchVideo(output.video)}
+                  onFocus={() => prefetchVideo(output.video)}
+                  aria-label={`Use ${output.name} in View Crops`}
+                  aria-pressed={isSelected}
+                  title={`Use ${output.name} in View Crops`}
+                  className={cn(
+                    "group w-40 shrink-0 cursor-pointer snap-start border-b pb-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-48 xl:w-auto xl:min-w-0",
+                    isSelected ? "border-crop" : "border-border",
+                  )}
+                >
+                  {card}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 flex h-5 items-center justify-end">
+            {selectedScore !== null && (
+              <span className="font-mono-label text-sm tabular-nums text-muted-foreground">
+                {selectedScore}/5
+              </span>
+            )}
+          </div>
+
+            <div className="mt-3">
+              <div className="bg-muted p-3 sm:p-4">
+                <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[1fr_23.7%]">
+                  <div className="relative aspect-video min-w-0 overflow-hidden bg-secondary">
+                    <video
+                      key={fixture.sourceVideo}
+                      ref={sourceVideo}
+                      className="h-full w-full object-cover"
+                      src={fixture.sourceVideo}
+                      muted
+                      autoPlay
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onLoadedMetadata={(event) => {
+                        setDuration(event.currentTarget.duration);
+                        event.currentTarget.currentTime = Math.min(
+                          progress,
+                          event.currentTarget.duration || progress,
+                        );
+                        if (playing)
+                          void event.currentTarget.play().catch(() => undefined);
+                        else event.currentTarget.pause();
+                      }}
+                      onTimeUpdate={(event) => {
+                        const time = event.currentTarget.currentTime;
+                        setProgress(time);
+                        syncVideo(modelVideo.current, time);
+                        comparisonVideos.current.forEach((video) =>
+                          syncVideo(video, time),
+                        );
+                      }}
+                    />
+                    <CropBox
+                      label="Content"
+                      crop={selectedCrops.content}
+                      fixture={fixture}
+                      prompt={selectedPrompts?.content}
+                      title="Content prompt"
+                    />
+                    <CropBox
+                      label="Webcam"
+                      crop={selectedCrops.webcam}
+                      fixture={fixture}
+                      prompt={selectedPrompts?.webcam}
+                      title="Webcam prompt"
+                      align="end"
+                      labelPlacement="bottom-right"
+                    />
+                    <div className="pointer-events-none absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
+                      Full{" "}
+                      {fixture.sourceWidth / fixture.sourceHeight > 1.7
+                        ? "16:9"
+                        : "source"}{" "}
+                      scene
+                    </div>
+                  </div>
+                  <div className="relative mx-auto aspect-[608/1080] w-full max-w-[220px] overflow-hidden bg-secondary sm:mx-0 sm:max-w-none">
+                    <video
+                      key={`${fixture.id}-${selectedOutput.id}`}
+                      ref={modelVideo}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      src={selectedVideo}
+                      muted
+                      autoPlay
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onLoadedMetadata={(event) => {
+                        setDuration(event.currentTarget.duration);
+                        event.currentTarget.currentTime =
+                          sourceVideo.current?.currentTime ?? progress;
+                        if (playing)
+                          void event.currentTarget.play().catch(() => undefined);
+                        else event.currentTarget.pause();
+                      }}
+                    />
+                    <div className="absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
+                      {selectedName}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          <div className="mt-6 flex items-center gap-4">
+            <Button
+              size="icon"
+              variant="signal"
+              className="shrink-0 rounded-none"
+              onClick={() => setHeroPlayback(!playing)}
+              aria-label={playing ? "Pause videos" : "Play videos"}
+            >
+              {playing ? <Pause /> : <Play className="translate-x-px" />}
+            </Button>
+            <Slider
+              className="min-w-0 flex-1"
+              aria-label="Composition preview timeline"
+              min={0}
+              max={duration}
+              step={0.01}
+              value={[Math.min(progress, duration)]}
+              onValueChange={(values) => scrubHero(values[0] ?? 0)}
+            />
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+export function PipevalExplorer() {
+  const [selectedFixtureId, setSelectedFixtureId] = useState(
+    fixtureIds.includes("fixture_12")
+      ? "fixture_12"
+      : (fixtureIds[0] ?? "fixture_09"),
+  );
+  const [selectedOutputId, setSelectedOutputId] = useState(
+    modelResults[0]?.id ?? "",
+  );
+  const fixture =
+    fixtures.find((item) => item.id === selectedFixtureId) ?? fixtures[0];
+  const results = useMemo(
+    () => resultsForFixture(selectedFixtureId),
+    [selectedFixtureId],
+  );
+
+  const selectFixture = (fixtureId: string) => {
+    setSelectedFixtureId(fixtureId);
+  };
+  const selectOutput = (outputId: string) => {
+    setSelectedOutputId(outputId);
+  };
+  if (!fixture) return null;
+
+  return (
+    <main id="top" className="min-h-screen overflow-hidden">
+      <Intro />
+
+      <CompositionHero
+        fixture={fixture}
+        results={results}
+        selectedOutputId={selectedOutputId}
+        onSelectOutput={selectOutput}
+        onSelectFixture={selectFixture}
+      />
+
+      <ResultsExplorer />
+      <Rubric />
+      <Faq />
+    </main>
+  );
+}

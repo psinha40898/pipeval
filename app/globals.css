@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 4% 5%;
+    --foreground: 40 8% 94%;
+    --card: 240 4% 8%;
+    --card-foreground: 40 8% 94%;
+    --popover: 240 4% 8%;
+    --popover-foreground: 40 8% 94%;
+    --primary: 40 8% 94%;
+    --primary-foreground: 240 4% 6%;
+    --secondary: 240 3% 13%;
+    --secondary-foreground: 40 6% 90%;
+    --muted: 240 3% 13%;
+    --muted-foreground: 240 3% 63%;
+    --accent: 240 3% 16%;
+    --accent-foreground: 40 8% 94%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3% 23%;
+    --input: 240 3% 23%;
+    --ring: 47 94% 58%;
+    --signal: 47 94% 58%;
+    --signal-foreground: 240 4% 6%;
+    --crop: 0 80% 45%;
+    --crop-foreground: 0 0% 100%;
+    --electric: 47 94% 58%;
+    --violet: 40 8% 94%;
+    --chart-1: 47 94% 58%;
+    --chart-2: 40 8% 76%;
+    --chart-3: 240 3% 58%;
+    --chart-4: 24 84% 60%;
+    --chart-5: 192 58% 58%;
+    --radius: 0.4rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  /* Radix scroll lock (applied while Select dropdowns are open) removes the
+     page scrollbar and shifts the layout; neutralize it. */
+  html body[data-scroll-locked] {
+    margin-right: 0px !important;
+    margin-left: 0px !important;
+    overflow: visible !important;
+  }
+
+  ::selection {
+    color: hsl(var(--signal-foreground));
+    background: hsl(var(--signal));
+  }
+}
+
+@layer utilities {
+  .font-mono-label {
+    font-family: var(--font-geist-mono), "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
