@@ -4,7 +4,7 @@ Fixture source URLs (provenance)
 
 fixture_12  https://www.youtube.com/watch?v=4lBpyTvz1vs   4:20-4:25   (5s)
 fixture_13  https://www.youtube.com/watch?v=-sU8-DTGmLY   6:33-6:40   (7s)
-fixture_14  https://www.youtube.com/watch?v=9U6PA702vfs*  5:16-5:30   (listed 14s, actual 20s — VERIFY)
+fixture_14  https://www.youtube.com/watch?v=9U6PA702vfs*              (20s)
 fixture_15  https://www.youtube.com/watch?v=SKuJ60kD8wg   4:13-4:20   (7s)
 fixture_16  https://www.youtube.com/watch?v=0djSWCrzsqY   6:30-6:38   (8s)
 fixture_17  https://www.youtube.com/watch?v=gpug6cMOICo   6:03-6:10   (7s)
