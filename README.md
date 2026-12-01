@@ -13,14 +13,16 @@ Each fixture has a reference manual crop that was manually cropped by a human. T
 The model is prompted to isolate the webcam from the picture in picture video, and to isolate the main content. They are then deterministically composed together using ffmpeg. A human manually scored each of the 133 outputs against their manually cropped counterpart.
 
 ## Scoring
+
 There are 5 categories:
 
-5 - As good or better than the human crop
-4 - Almost as good as the human crop
-3 - Includes overlap errors and minor cropping errors but remains publishable 
-2 - Includes overlap and cropping errors that render it unpublishable
-1 - A completely botched crop that missed crucial parts of the target, like half of the subjects face.
+- **5** - As good or better than the human crop
+- **4** - Almost as good as the human crop
+- **3** - Includes overlap errors and minor cropping errors but remains publishable
+- **2** - Includes overlap and cropping errors that render it unpublishable
+- **1** - A completely botched crop that missed crucial parts of the target, like half of the subjects face.
 
-Overlap means that a webcam crop contains pixels from the content section, or the content crop contains pixels from the webcam section.
-Publishability is subjective and determined by the scorer.
+**Overlap** means that a webcam crop contains pixels from the content section, or the content crop contains pixels from the webcam section.
+
+**Publishability** is subjective and determined by the scorer.
 
