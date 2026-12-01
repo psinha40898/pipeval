@@ -389,6 +389,59 @@ function IntroCopy() {
   );
 }
 
+function formatRate(value?: number) {
+  if (value === undefined) return "—";
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  })}`;
+}
+
+function PricesUsed() {
+  return (
+    <section className="pb-14 sm:pb-20">
+      <div className="container max-w-[1600px]">
+        <div className="overflow-x-auto bg-card">
+          <details open className="group min-w-[560px]">
+            <summary className="grid min-h-[88px] cursor-pointer list-none grid-cols-[1fr_110px_110px] items-center gap-3 px-5 py-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2 text-sm text-foreground">
+                Prices used
+                <span className="font-normal text-muted-foreground">
+                  USD / 1M tokens
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+              </span>
+              <span>Input</span>
+              <span>Output</span>
+            </summary>
+            {costResults.map((pricing) => (
+              <div
+                key={pricing.id}
+                className="grid grid-cols-[1fr_110px_110px] items-center gap-3 px-5 py-4 text-left odd:bg-muted/20"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">
+                    {pricing.name}
+                  </span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">
+                    {pricing.railLabel}
+                  </span>
+                </span>
+                <span className="font-mono-label text-xs tabular-nums">
+                  {formatRate(pricing.inputPerMillion)}
+                </span>
+                <span className="font-mono-label text-xs tabular-nums">
+                  {formatRate(pricing.outputPerMillion)}
+                </span>
+              </div>
+            ))}
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Faq() {
   return (
     <section className="mt-16 pb-14 sm:mt-20 sm:pb-20">
@@ -861,6 +914,7 @@ export function PipevalExplorer() {
 
       <ResultsExplorer />
       <Faq />
+      <PricesUsed />
     </main>
   );
 }

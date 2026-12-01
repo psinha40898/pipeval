@@ -30,3 +30,19 @@ There are 5 categories:
 
 See results.csv in this repo for full results. See https://pipeval.vercel.app/ for a visual presentation showing results sorted by score, score per cost, and displaying how the models cropped frames in front of the source video.
 
+The same page lists the input and output list prices used for cost estimates in a collapsible table at the bottom.
+
+## Pricing
+
+USD per 1M tokens, on the rail each model used:
+
+| Model | Rail | Input | Output |
+| --- | --- | ---: | ---: |
+| Gemini 4 Hydrogen | Google direct | $1.50 | $7.50 |
+| GPT-6 Luna | OpenAI direct | $0.10 | $0.50 |
+| GLM 5.3 Flash | OpenRouter | $0.0399 | $0.0784 |
+| Muse Ember 1.0 | Meta direct | $0.10 | $0.50 |
+| Grok 4.7 | xAI direct | $2.00 | $6.00 |
+| DeepSeek V4.1 Flash | OpenRouter | $0.0498 | $0.1992 |
+| MiMo V2.6 Pro | OpenRouter | $0.387 | $0.783 |
+
