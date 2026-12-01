@@ -252,7 +252,12 @@ function ResultsExplorer() {
   return (
     <section className="mt-16 sm:mt-20">
       <div className="container max-w-[1600px]">
-        <Tabs defaultValue="scores">
+        <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-5">
+          <IntroCopy />
+          <Rubric />
+        </div>
+
+        <Tabs defaultValue="scores" className="mt-10 sm:mt-12">
           <TabsList aria-label="Result views">
             <TabsTrigger value="scores">Scores</TabsTrigger>
             <TabsTrigger value="cost">Cost</TabsTrigger>
@@ -336,55 +341,51 @@ function ResultsExplorer() {
   );
 }
 
-function Intro() {
+function PageIntro() {
   return (
-    <section className="pt-10 sm:pt-14">
+    <section className="pt-8 sm:pt-10">
       <div className="container max-w-[1600px]">
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              PiPEval
-            </h1>
-            <p className="mt-5 max-w-md text-lg leading-7 text-foreground/85 sm:text-xl sm:leading-8">
-              Exploratory evaluation of “small” LLMs cropping video with
-              picture-in-picture content.
-            </p>
-          </div>
-          <div className="max-w-2xl space-y-4 text-sm leading-6 text-foreground/75">
-            <p>
-              Models are becoming more capable for knowledge work. But task
-              completion is not the only important metric; if many models can
-              complete the same task, it is important to know which is most
-              cost effective.
-            </p>
-            <p>
-              Image cropping is a multimodal task that is worth evaluating in
-              this regard because it is a fundamental primitive for video
-              editing.
-            </p>
-            <div>
-              <p>Use cases to apply findings include:</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-muted-foreground">
-                <li>
-                  “Cursor for video editors,” e.g. narrativeai, wideframe,
-                  cardboard.ai
-                </li>
-                <li>
-                  Standard video content repurposing: opusclip, overlap,
-                  saralclip
-                </li>
-              </ul>
-            </div>
-            <p>
-              For example, Gemini 4 Hydrogen is marketed as Google&apos;s
-              premier workhorse model for cost-effective, high-volume tasks,
-              but it may cost a developer at least five times as much as using
-              GPT-6 Luna or GLM 5.3 Flash through OpenRouter.
-            </p>
-          </div>
-        </div>
+        <p className="text-sm font-semibold text-foreground">
+          An exploratory evaluation of “small” LLMs cropping video with
+          picture-in-picture content.
+        </p>
       </div>
     </section>
+  );
+}
+
+function IntroCopy() {
+  return (
+    <div className="max-w-2xl space-y-4 text-sm leading-6 text-foreground/75">
+      <p>
+        Models are becoming more capable for knowledge work. But task
+        completion is not the only important metric; if many models can
+        complete the same task, it is important to know which is most cost
+        effective.
+      </p>
+      <p>
+        Image cropping is a multimodal task that is worth evaluating in this
+        regard because it is a fundamental primitive for video editing.
+      </p>
+      <div>
+        <p>Use cases to apply findings include:</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-muted-foreground">
+          <li>
+            “Cursor for video editors,” e.g. narrativeai, wideframe,
+            cardboard.ai
+          </li>
+          <li>
+            Standard video content repurposing: opusclip, overlap, saralclip
+          </li>
+        </ul>
+      </div>
+      <p>
+        For example, Gemini 4 Hydrogen is marketed as Google&apos;s premier
+        workhorse model for cost-effective, high-volume tasks, but it may cost
+        a developer at least five times as much as using GPT-6 Luna or GLM 5.3
+        Flash through OpenRouter.
+      </p>
+    </div>
   );
 }
 
@@ -392,37 +393,32 @@ function Faq() {
   return (
     <section className="mt-16 pb-14 sm:mt-20 sm:pb-20">
       <div className="container max-w-[1600px]">
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            FAQ
-          </h2>
-          <div className="max-w-3xl space-y-8">
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">
-                Why only 19 fixtures?
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-foreground/75">
-                This is a published subset from an internal eval set used for
-                SaralClip. Both the 19 fixture subset and the original 90
-                fixture set point to the same core takeaways regarding model
-                cost effectiveness.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">
-                Why are frontier models not included?
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-foreground/75">
-                The purpose is not to measure the frontier of raw intelligence
-                but to measure the frontier of cost effectiveness for a simple
-                task that any frontier model can certainly complete.
-              </p>
-              <p className="mt-2 text-sm leading-6 text-foreground/75">
-                In the full 90 fixture set, frontier models are evaluated, and
-                none of them are more cost effective than their smaller
-                counterparts for this task.
-              </p>
-            </div>
+        <div className="ml-auto max-w-2xl space-y-8">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Why only 19 fixtures?
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-foreground/75">
+              This is a published subset from an internal eval set used for
+              SaralClip. Both the 19 fixture subset and the original 90 fixture
+              set point to the same core takeaways regarding model cost
+              effectiveness.
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Why are frontier models not included?
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-foreground/75">
+              The purpose is not to measure the frontier of raw intelligence but
+              to measure the frontier of cost effectiveness for a simple task
+              that any frontier model can certainly complete.
+            </p>
+            <p className="mt-2 text-sm leading-6 text-foreground/75">
+              In the full 90 fixture set, frontier models are evaluated, and none
+              of them are more cost effective than their smaller counterparts
+              for this task.
+            </p>
           </div>
         </div>
       </div>
@@ -463,52 +459,48 @@ function Rubric() {
     rubric.find((item) => item.score === activeScore)?.text ?? "";
 
   return (
-    <section id="rubric">
-      <div className="container max-w-[1600px] pt-8 sm:pt-12">
-        <div className="w-full bg-card p-5 sm:p-6 lg:w-[calc(50%-0.625rem)]">
-          <div
-            className="grid grid-cols-5 gap-1"
-            onMouseLeave={() => setHoveredScore(null)}
-          >
-            {rubricScale.map((score) => {
-              const isFilled = score <= activeScore;
-              const isLocked = score === lockedScore;
-              return (
-                <button
-                  key={score}
-                  type="button"
-                  onClick={() => setLockedScore(score)}
-                  onMouseEnter={() => setHoveredScore(score)}
-                  onFocus={() => setHoveredScore(score)}
-                  onBlur={() => setHoveredScore(null)}
-                  aria-label={`Score ${score}`}
-                  aria-pressed={isLocked}
-                  className={cn(
-                    "group relative flex h-16 cursor-pointer items-center justify-center transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-20",
-                    isFilled
-                      ? "bg-signal text-signal-foreground hover:bg-signal/90"
-                      : "bg-muted/30 text-muted-foreground hover:bg-muted",
-                  )}
-                >
-                  <span className="font-mono-label text-lg font-semibold tabular-nums sm:text-xl">
-                    {score}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div
-            className="mt-4 min-h-32 bg-muted/40 p-5"
-            aria-live="polite"
-          >
-            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground/85 sm:text-[15px]">
-              {criteria}
-            </p>
-          </div>
-        </div>
+    <div className="w-full bg-card p-5 sm:p-6">
+      <div
+        className="grid grid-cols-5 gap-1"
+        onMouseLeave={() => setHoveredScore(null)}
+      >
+        {rubricScale.map((score) => {
+          const isFilled = score <= activeScore;
+          const isLocked = score === lockedScore;
+          return (
+            <button
+              key={score}
+              type="button"
+              onClick={() => setLockedScore(score)}
+              onMouseEnter={() => setHoveredScore(score)}
+              onFocus={() => setHoveredScore(score)}
+              onBlur={() => setHoveredScore(null)}
+              aria-label={`Score ${score}`}
+              aria-pressed={isLocked}
+              className={cn(
+                "group relative flex h-16 cursor-pointer items-center justify-center transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-20",
+                isFilled
+                  ? "bg-signal text-signal-foreground hover:bg-signal/90"
+                  : "bg-muted/30 text-muted-foreground hover:bg-muted",
+              )}
+            >
+              <span className="font-mono-label text-lg font-semibold tabular-nums sm:text-xl">
+                {score}
+              </span>
+            </button>
+          );
+        })}
       </div>
-    </section>
+
+      <div
+        className="mt-4 min-h-32 bg-muted/40 p-5"
+        aria-live="polite"
+      >
+        <p className="whitespace-pre-wrap text-sm leading-6 text-foreground/85 sm:text-[15px]">
+          {criteria}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -720,90 +712,90 @@ function CompositionHero({
             )}
           </div>
 
-            <div className="mt-3">
-              <div className="bg-muted p-3 sm:p-4">
-                <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[1fr_23.7%]">
-                  <div className="relative aspect-video min-w-0 overflow-hidden bg-secondary">
-                    <video
-                      key={fixture.sourceVideo}
-                      ref={sourceVideo}
-                      className="h-full w-full object-cover"
-                      src={fixture.sourceVideo}
-                      muted
-                      autoPlay
-                      loop
-                      playsInline
-                      preload="metadata"
-                      onLoadedMetadata={(event) => {
-                        setDuration(event.currentTarget.duration);
-                        event.currentTarget.currentTime = Math.min(
-                          progress,
-                          event.currentTarget.duration || progress,
-                        );
-                        if (playing)
-                          void event.currentTarget.play().catch(() => undefined);
-                        else event.currentTarget.pause();
-                      }}
-                      onTimeUpdate={(event) => {
-                        const time = event.currentTarget.currentTime;
-                        setProgress(time);
-                        syncVideo(modelVideo.current, time);
-                        comparisonVideos.current.forEach((video) =>
-                          syncVideo(video, time),
-                        );
-                      }}
-                    />
-                    <CropBox
-                      label="Content"
-                      crop={selectedCrops.content}
-                      fixture={fixture}
-                      prompt={selectedPrompts?.content}
-                      title="Content prompt"
-                    />
-                    <CropBox
-                      label="Webcam"
-                      crop={selectedCrops.webcam}
-                      fixture={fixture}
-                      prompt={selectedPrompts?.webcam}
-                      title="Webcam prompt"
-                      align="end"
-                      labelPlacement="bottom-right"
-                    />
-                    <div className="pointer-events-none absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
-                      Full{" "}
-                      {fixture.sourceWidth / fixture.sourceHeight > 1.7
-                        ? "16:9"
-                        : "source"}{" "}
-                      scene
-                    </div>
+          <div className="mt-3">
+            <div className="bg-muted p-3 sm:p-4">
+              <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[1fr_23.7%]">
+                <div className="relative aspect-video min-w-0 overflow-hidden bg-secondary">
+                  <video
+                    key={fixture.sourceVideo}
+                    ref={sourceVideo}
+                    className="h-full w-full object-cover"
+                    src={fixture.sourceVideo}
+                    muted
+                    autoPlay
+                    loop
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={(event) => {
+                      setDuration(event.currentTarget.duration);
+                      event.currentTarget.currentTime = Math.min(
+                        progress,
+                        event.currentTarget.duration || progress,
+                      );
+                      if (playing)
+                        void event.currentTarget.play().catch(() => undefined);
+                      else event.currentTarget.pause();
+                    }}
+                    onTimeUpdate={(event) => {
+                      const time = event.currentTarget.currentTime;
+                      setProgress(time);
+                      syncVideo(modelVideo.current, time);
+                      comparisonVideos.current.forEach((video) =>
+                        syncVideo(video, time),
+                      );
+                    }}
+                  />
+                  <CropBox
+                    label="Content"
+                    crop={selectedCrops.content}
+                    fixture={fixture}
+                    prompt={selectedPrompts?.content}
+                    title="Content prompt"
+                  />
+                  <CropBox
+                    label="Webcam"
+                    crop={selectedCrops.webcam}
+                    fixture={fixture}
+                    prompt={selectedPrompts?.webcam}
+                    title="Webcam prompt"
+                    align="end"
+                    labelPlacement="bottom-right"
+                  />
+                  <div className="pointer-events-none absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
+                    Full{" "}
+                    {fixture.sourceWidth / fixture.sourceHeight > 1.7
+                      ? "16:9"
+                      : "source"}{" "}
+                    scene
                   </div>
-                  <div className="relative mx-auto aspect-[608/1080] w-full max-w-[220px] overflow-hidden bg-secondary sm:mx-0 sm:max-w-none">
-                    <video
-                      key={`${fixture.id}-${selectedOutput.id}`}
-                      ref={modelVideo}
-                      className="absolute inset-0 h-full w-full object-cover"
-                      src={selectedVideo}
-                      muted
-                      autoPlay
-                      loop
-                      playsInline
-                      preload="metadata"
-                      onLoadedMetadata={(event) => {
-                        setDuration(event.currentTarget.duration);
-                        event.currentTarget.currentTime =
-                          sourceVideo.current?.currentTime ?? progress;
-                        if (playing)
-                          void event.currentTarget.play().catch(() => undefined);
-                        else event.currentTarget.pause();
-                      }}
-                    />
-                    <div className="absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
-                      {selectedName}
-                    </div>
+                </div>
+                <div className="relative mx-auto aspect-[608/1080] w-full max-w-[220px] overflow-hidden bg-secondary sm:mx-0 sm:max-w-none">
+                  <video
+                    key={`${fixture.id}-${selectedOutput.id}`}
+                    ref={modelVideo}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    src={selectedVideo}
+                    muted
+                    autoPlay
+                    loop
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={(event) => {
+                      setDuration(event.currentTarget.duration);
+                      event.currentTarget.currentTime =
+                        sourceVideo.current?.currentTime ?? progress;
+                      if (playing)
+                        void event.currentTarget.play().catch(() => undefined);
+                      else event.currentTarget.pause();
+                    }}
+                  />
+                  <div className="absolute bottom-2 left-2 bg-background px-2 py-1 text-xs text-muted-foreground">
+                    {selectedName}
                   </div>
                 </div>
               </div>
             </div>
+          </div>
 
           <div className="mt-6 flex items-center gap-4">
             <Button
@@ -857,7 +849,7 @@ export function PipevalExplorer() {
 
   return (
     <main id="top" className="min-h-screen overflow-hidden">
-      <Intro />
+      <PageIntro />
 
       <CompositionHero
         fixture={fixture}
@@ -868,7 +860,6 @@ export function PipevalExplorer() {
       />
 
       <ResultsExplorer />
-      <Rubric />
       <Faq />
     </main>
   );
