@@ -478,7 +478,7 @@ function PricesUsed() {
   const [openRouterFloor, setOpenRouterFloor] = useState(true);
   const activeCostResults = openRouterFloor ? costResults : directCostResults;
   return (
-    <section className="pb-14 sm:pb-20">
+    <section>
       <div className="container max-w-[1600px]">
         <div className="mb-3 flex justify-end">
           <PricingRailSwitch
@@ -1037,8 +1037,8 @@ export function PipevalExplorer() {
       />
 
       <ResultsExplorer />
-      <Faq />
       <PricesUsed />
+      <Faq />
     </main>
   );
 }
