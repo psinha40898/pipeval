@@ -26,3 +26,7 @@ There are 5 categories:
 
 **Publishability** is subjective and determined by the scorer.
 
+## Results
+
+See results.csv in this repo for full results. See https://pipeval.vercel.app/ for a visual presentation showing results sorted by score, score per cost, and displaying how the models cropped frames in front of the source video.
+
