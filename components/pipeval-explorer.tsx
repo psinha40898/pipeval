@@ -52,6 +52,25 @@ function prefetchVideo(src: string) {
   });
 }
 
+function TextLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="underline decoration-muted-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {children}
+    </a>
+  );
+}
+
 function cropStyle(crop: CropBox, fixture: FixtureResult) {
   return {
     left: `${(crop.x / fixture.sourceWidth) * 100}%`,
@@ -426,13 +445,24 @@ function IntroCopy() {
         <p>Use cases to apply findings include:</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-muted-foreground">
           <li>
-            “Cursor for video editors,” e.g. narrativeai, wideframe,
-            cardboard.ai
+            “Cursor for video editors”, examples of products in this space include :{" "}
+            <TextLink href="https://usenarrative.ai/">narrativeai</TextLink>,{" "}
+            <TextLink href="https://try.wideframe.com/">wideframe</TextLink>,{" "}
+            <TextLink href="https://www.cardboard.ai/">cardboard.ai</TextLink>
           </li>
           <li>
-            Standard video content repurposing: opusclip, overlap, saralclip
+            Standard video content repurposing, examples of products in this space include :{" "}
+            <TextLink href="https://www.opus.pro/">opusclip</TextLink>,{" "}
+            <TextLink href="https://overlap.ai/">overlap</TextLink>,{" "}
+            <TextLink href="https://saralclip.com/">saralclip</TextLink>
           </li>
         </ul>
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          <TextLink href="https://saralclip.com/">SaralClip</TextLink> is the
+          only product directly affiliated with this evaluation set; the others
+          are just examples of products in each space to give the reader an idea
+          of why image cropping is important.
+        </p>
       </div>
       <p>
         For example, Gemini 4 Hydrogen is marketed as Google&apos;s premier
@@ -581,6 +611,18 @@ function Faq() {
               In the full 90 fixture set, frontier models are evaluated, and none
               of them are more cost effective than their smaller counterparts
               for this task.
+            </p>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Why not LLM as a judge?
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-foreground/75">
+              This type of eval is prime for LLM as a judge because frontier
+              models are great judges for smaller models. It was just a light
+              preference to manually grade these 19 fixtures because the scorer
+              (me) has spent a lot of time looking at picture-in-picture crops
+              on account of SaralClip.
             </p>
           </div>
         </div>

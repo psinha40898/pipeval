@@ -62,3 +62,19 @@ USD per 1M tokens:
 | DeepSeek V4.1 Flash | $0.30 | $1.20 |
 | MiMo V2.6 Pro | $0.435 | $0.87 |
 
+## FAQ
+
+### Why only 19 fixtures?
+
+This is a published subset from an internal eval set used for [SaralClip](https://www.saralclip.com). Both the 19 fixture subset and the original 90 fixture set point to the same core takeaways regarding model cost effectiveness.
+
+### Why are frontier models not included?
+
+The purpose is not to measure the frontier of raw intelligence but to measure the frontier of cost effectiveness for a simple task that any frontier model can certainly complete.
+
+In the full 90 fixture set, frontier models are evaluated, and none of them are more cost effective than their smaller counterparts for this task.
+
+### Why not LLM as a judge?
+
+This type of eval is prime for LLM as a judge because frontier models are great judges for smaller models. It was just a light preference to manually grade these 19 fixtures because the scorer (me) has spent a lot of time looking at picture-in-picture crops on account of [SaralClip](https://www.saralclip.com).
+
