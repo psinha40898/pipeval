@@ -508,9 +508,9 @@ function PricesUsed() {
   const [openRouterFloor, setOpenRouterFloor] = useState(true);
   const activeCostResults = openRouterFloor ? costResults : directCostResults;
   return (
-    <section>
+    <section className="mt-16 sm:mt-20">
       <div className="container max-w-[1600px]">
-        <div className="mb-3 flex justify-end">
+        <div className="mb-4 flex justify-end">
           <PricingRailSwitch
             id="openrouter-floor-pricing"
             checked={openRouterFloor}
