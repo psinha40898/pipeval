@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import {
   Tabs,
   TabsContent,
@@ -26,10 +27,12 @@ import {
 } from "@/components/ui/tabs";
 import {
   costResults,
+  directCostResults,
   fixtureIds,
   fixtures,
   modelResults,
   resultsForFixture,
+  type CostResult,
   type CropBox,
   type FixtureModelResult,
   type FixtureResult,
@@ -243,9 +246,54 @@ function RankingBlock<Entry extends RankingEntry>({
   );
 }
 
+function PricingRailSwitch({
+  id,
+  checked,
+  onCheckedChange,
+  className,
+}: {
+  id: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  className?: string;
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className={cn(
+        "flex cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground",
+        className,
+      )}
+    >
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+      />
+      <span>OpenRouter floor</span>
+    </label>
+  );
+}
+
+function costForOutput(result: FixtureModelResult, pricing?: CostResult) {
+  if (
+    pricing?.inputPerMillion === undefined ||
+    pricing.outputPerMillion === undefined
+  ) {
+    return result.cost;
+  }
+  return (
+    (result.inputTokens * pricing.inputPerMillion +
+      result.billedOutputTokens * pricing.outputPerMillion) /
+    1_000_000
+  );
+}
+
 function ResultsExplorer() {
+  const [openRouterFloor, setOpenRouterFloor] = useState(true);
   const qualityRanking = [...modelResults].sort((a, b) => b.score - a.score);
-  const valueRanking = [...costResults].sort(
+  const activeCostResults = openRouterFloor ? costResults : directCostResults;
+  const valueRanking = [...activeCostResults].sort(
     (a, b) => b.scorePerCost - a.scorePerCost,
   );
 
@@ -257,12 +305,19 @@ function ResultsExplorer() {
           <Rubric />
         </div>
 
-        <Tabs defaultValue="scores" className="mt-10 sm:mt-12">
-          <TabsList aria-label="Result views">
-            <TabsTrigger value="scores">Scores</TabsTrigger>
-            <TabsTrigger value="cost">Cost</TabsTrigger>
-            <TabsTrigger value="details">More details</TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="cost" className="mt-10 sm:mt-12">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <TabsList aria-label="Result views">
+              <TabsTrigger value="scores">Scores</TabsTrigger>
+              <TabsTrigger value="cost">Cost</TabsTrigger>
+              <TabsTrigger value="details">More details</TabsTrigger>
+            </TabsList>
+            <PricingRailSwitch
+              id="openrouter-floor-results"
+              checked={openRouterFloor}
+              onCheckedChange={setOpenRouterFloor}
+            />
+          </div>
 
           <TabsContent value="scores">
             <RankingBlock
@@ -383,7 +438,7 @@ function IntroCopy() {
         For example, Gemini 4 Hydrogen is marketed as Google&apos;s premier
         workhorse model for cost-effective, high-volume tasks, but it may cost
         a developer at least five times as much as using GPT-6 Luna or GLM 5.3
-        Flash through OpenRouter.
+        Flash through OpenRouter (floor).
       </p>
     </div>
   );
@@ -397,10 +452,41 @@ function formatRate(value?: number) {
   })}`;
 }
 
+const pricingUrls: Record<string, string> = {
+  "gemini-4-hydrogen":
+    "https://aistudio.google.com/docs/models/gemini-4-hydrogen#pricing",
+  "gpt-6-luna": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+  "glm-5.3-flash": "https://openrouter.ai/z-ai/glm-5.3-flash",
+  "muse-ember-1.0":
+    "https://dev.meta.ai/docs/pricing-rate-limits#muse-ember-pricing",
+  "grok-4.7": "https://docs.grok.com/developers/models/grok-4.7",
+  "deepseek-v4.1-flash":
+    "https://openrouter.ai/deepseek/deepseek-v4.1-flash",
+  "mimo-v2.6-pro": "https://openrouter.ai/xiaomi/mimo-v2.6-pro",
+};
+
+const directPricingUrls: Record<string, string> = {
+  "gemini-4-hydrogen":
+    "https://aistudio.google.com/docs/models/gemini-4-hydrogen#pricing",
+  "gpt-6-luna": "https://developers.openai.com/api/docs/models/gpt-6-luna",
+  "muse-ember-1.0":
+    "https://dev.meta.ai/docs/pricing-rate-limits#muse-ember-pricing",
+  "grok-4.7": "https://docs.grok.com/developers/models/grok-4.7",
+};
+
 function PricesUsed() {
+  const [openRouterFloor, setOpenRouterFloor] = useState(true);
+  const activeCostResults = openRouterFloor ? costResults : directCostResults;
   return (
     <section className="pb-14 sm:pb-20">
       <div className="container max-w-[1600px]">
+        <div className="mb-3 flex justify-end">
+          <PricingRailSwitch
+            id="openrouter-floor-pricing"
+            checked={openRouterFloor}
+            onCheckedChange={setOpenRouterFloor}
+          />
+        </div>
         <div className="overflow-x-auto bg-card">
           <details open className="group min-w-[560px]">
             <summary className="grid min-h-[88px] cursor-pointer list-none grid-cols-[1fr_110px_110px] items-center gap-3 px-5 py-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -414,29 +500,53 @@ function PricesUsed() {
               <span>Input</span>
               <span>Output</span>
             </summary>
-            {costResults.map((pricing) => (
-              <div
-                key={pricing.id}
-                className="grid grid-cols-[1fr_110px_110px] items-center gap-3 px-5 py-4 text-left odd:bg-muted/20"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">
-                    {pricing.name}
+            {activeCostResults.map((pricing) => {
+              const pricingUrl = openRouterFloor
+                ? pricingUrls[pricing.modelId]
+                : directPricingUrls[pricing.modelId];
+              return (
+                <div
+                  key={pricing.id}
+                  className="grid grid-cols-[1fr_110px_110px] items-center gap-3 px-5 py-4 text-left odd:bg-muted/20"
+                >
+                  <span className="min-w-0">
+                    {pricingUrl ? (
+                      <a
+                        href={pricingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        {pricing.name}
+                      </a>
+                    ) : (
+                      <span className="block truncate text-sm font-semibold">
+                        {pricing.name}
+                      </span>
+                    )}
+                    <span className="mt-1 block truncate text-xs text-muted-foreground">
+                      {pricing.railLabel}
+                    </span>
                   </span>
-                  <span className="mt-1 block truncate text-xs text-muted-foreground">
-                    {pricing.railLabel}
+                  <span className="font-mono-label text-xs tabular-nums">
+                    {formatRate(pricing.inputPerMillion)}
                   </span>
-                </span>
-                <span className="font-mono-label text-xs tabular-nums">
-                  {formatRate(pricing.inputPerMillion)}
-                </span>
-                <span className="font-mono-label text-xs tabular-nums">
-                  {formatRate(pricing.outputPerMillion)}
-                </span>
-              </div>
-            ))}
+                  <span className="font-mono-label text-xs tabular-nums">
+                    {formatRate(pricing.outputPerMillion)}
+                  </span>
+                </div>
+              );
+            })}
           </details>
         </div>
+        <a
+          href="https://github.com/psinha40898/pipeval/blob/master/docs/fixture-source-urls.txt"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-block text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          fixture sources
+        </a>
       </div>
     </section>
   );
@@ -563,12 +673,16 @@ function CompositionHero({
   selectedOutputId,
   onSelectOutput,
   onSelectFixture,
+  costForResult,
+  showProviderReportedCost,
 }: {
   fixture: FixtureResult;
   results: FixtureModelResult[];
   selectedOutputId: string;
   onSelectOutput: (outputId: string) => void;
   onSelectFixture: (fixtureId: string) => void;
+  costForResult: (result: FixtureModelResult) => number;
+  showProviderReportedCost: boolean;
 }) {
   const [playing, setPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -601,14 +715,17 @@ function CompositionHero({
       meta: "reference",
       metaTitle: "Human reference output used in blind grading",
     },
-    ...results.map((result) => ({
-      id: result.id,
-      name: result.name,
-      shortName: result.shortName,
-      video: result.video,
-      meta: `${result.score}/5 · $${result.cost.toFixed(4)}`,
-      metaTitle: `Blind grade ${result.score}/5. Estimated list-price cost: $${result.cost.toFixed(6)}${result.actualCost !== undefined ? `; provider-reported: $${result.actualCost.toFixed(6)}` : ""}`,
-    })),
+    ...results.map((result) => {
+      const estimatedCost = costForResult(result);
+      return {
+        id: result.id,
+        name: result.name,
+        shortName: result.shortName,
+        video: result.video,
+        meta: `${result.score}/5 · $${estimatedCost.toFixed(4)}`,
+        metaTitle: `Blind grade ${result.score}/5. Estimated list-price cost: $${estimatedCost.toFixed(6)}${showProviderReportedCost && result.actualCost !== undefined ? `; provider-reported: $${result.actualCost.toFixed(6)}` : ""}`,
+      };
+    }),
   ];
 
   const setHeroPlayback = (shouldPlay: boolean) => {
@@ -891,6 +1008,11 @@ export function PipevalExplorer() {
     () => resultsForFixture(selectedFixtureId),
     [selectedFixtureId],
   );
+  const costForResult = (result: FixtureModelResult) =>
+    costForOutput(
+      result,
+      costResults.find((entry) => entry.modelId === result.id),
+    );
 
   const selectFixture = (fixtureId: string) => {
     setSelectedFixtureId(fixtureId);
@@ -910,6 +1032,8 @@ export function PipevalExplorer() {
         selectedOutputId={selectedOutputId}
         onSelectOutput={selectOutput}
         onSelectFixture={selectFixture}
+        costForResult={costForResult}
+        showProviderReportedCost
       />
 
       <ResultsExplorer />

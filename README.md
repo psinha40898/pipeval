@@ -38,11 +38,27 @@ USD per 1M tokens, on the rail each model used:
 
 | Model | Rail | Input | Output |
 | --- | --- | ---: | ---: |
-| Gemini 4 Hydrogen | Google direct | $1.50 | $7.50 |
-| GPT-6 Luna | OpenAI direct | $0.10 | $0.50 |
-| GLM 5.3 Flash | OpenRouter | $0.0399 | $0.0784 |
-| Muse Ember 1.0 | Meta direct | $0.10 | $0.50 |
-| Grok 4.7 | xAI direct | $2.00 | $6.00 |
-| DeepSeek V4.1 Flash | OpenRouter | $0.0498 | $0.1992 |
-| MiMo V2.6 Pro | OpenRouter | $0.387 | $0.783 |
+| [Gemini 4 Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen#pricing) | Google direct | $1.50 | $7.50 |
+| [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | OpenAI direct | $0.10 | $0.50 |
+| [GLM 5.3 Flash](https://openrouter.ai/z-ai/glm-5.3-flash) | OpenRouter (floor) | $0.0356 | $0.0815 |
+| [Muse Ember 1.0](https://dev.meta.ai/docs/pricing-rate-limits#muse-ember-pricing) | Meta direct | $0.10 | $0.50 |
+| [Grok 4.7](https://docs.grok.com/developers/models/grok-4.7) | xAI direct | $2.00 | $6.00 |
+| [DeepSeek V4.1 Flash](https://openrouter.ai/deepseek/deepseek-v4.1-flash) | OpenRouter (floor) | $0.051 | $0.567 |
+| [MiMo V2.6 Pro](https://openrouter.ai/xiaomi/mimo-v2.6-pro) | OpenRouter (floor) | $0.387 | $0.783 |
+
+## Considerations
+
+For GLM 5.3 Flash, MiMo V2.6 Pro, and DeepSeek V4.1 Flash, this evaluation used OpenRouter's lowest listed provider prices (floor). This means that the final results may not apply for those models if you use another inference provider.
+
+This is a published subset of a full 90 fixture evaluation used internally for [SaralClip](https://www.saralclip.com).
+
+## First-party pricing
+
+USD per 1M tokens:
+
+| Model | Input | Output |
+| --- | ---: | ---: |
+| GLM 5.3 Flash | $0.15 | $0.50 |
+| DeepSeek V4.1 Flash | $0.30 | $1.20 |
+| MiMo V2.6 Pro | $0.435 | $0.87 |
 
